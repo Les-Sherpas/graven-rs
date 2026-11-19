@@ -1,0 +1,14 @@
+# Agent Instructions
+
+Rust port of [graven](https://github.com/Les-Sherpas/graven) (`packages/graven/src`); its TS tests are the spec for each ported module.
+
+## Commands
+| Task | Command |
+|------|---------|
+| Format check | `cargo fmt --all --check` |
+| Lint (pedantic, from `Cargo.toml` `[lints]`) | `cargo clippy --all-targets --all-features -- -D warnings` |
+| Tests | `cargo nextest run --all-features` |
+
+## Rules
+- No `unsafe` (`forbid` in `Cargo.toml`); no `unwrap`/`expect` outside tests (`clippy.toml` allows them in tests only).
+- Event enums: `#[serde(untagged)]` newtype variants, one per family, implementing `Event`.
