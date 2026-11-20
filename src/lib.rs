@@ -7,6 +7,8 @@ mod memory;
 mod memory_tables;
 mod projection;
 mod projector;
+#[cfg(feature = "sqlite")]
+mod sqlite;
 mod store;
 mod types;
 
@@ -22,6 +24,10 @@ pub use projector::{
     CatchUpProjector, DEFAULT_BATCH_SIZE, Projector, ProjectorContext, ProjectorErrorHandler,
     ProjectorOptions, ProjectorStatus, ProjectorsHandle, rebuild_projector, run_projector,
     start_projectors,
+};
+#[cfg(feature = "sqlite")]
+pub use sqlite::{
+    SqliteSavepoint, SqliteStore, SqliteStoreBuilder, SqliteTransaction, SqliteWriter, TableNames,
 };
 pub use store::{
     BoxFuture, EventStore, EventStoreTransaction, GlobalReadOptions, ProjectInput, Projection,

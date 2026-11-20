@@ -55,6 +55,12 @@ pub enum Error {
         projection: String,
         source: BoxError,
     },
+    /// No TS equivalent: there the driver's own error propagates.
+    #[error("store failure")]
+    Store { source: BoxError },
+    /// No TS equivalent: there `resolveTableNames` throws a plain `RangeError`.
+    #[error("invalid table name for {table}: {name}")]
+    InvalidTableName { table: String, name: String },
 }
 
 impl Error {
@@ -75,6 +81,8 @@ impl Error {
             Self::InvalidStoredRow { .. } => "GRAVEN_INVALID_STORED_ROW",
             Self::ProjectionAggregateMismatch { .. } => "GRAVEN_PROJECTION_AGGREGATE_MISMATCH",
             Self::ProjectionFailed { .. } => "GRAVEN_PROJECTION_FAILED",
+            Self::Store { .. } => "GRAVEN_STORE",
+            Self::InvalidTableName { .. } => "GRAVEN_INVALID_TABLE_NAME",
         }
     }
 }
