@@ -1,5 +1,7 @@
 use std::fmt;
 
+pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -48,6 +50,11 @@ pub enum Error {
         projection: String,
         aggregate_type: String,
     },
+    #[error("projection {projection} failed")]
+    ProjectionFailed {
+        projection: String,
+        source: BoxError,
+    },
 }
 
 impl Error {
@@ -67,6 +74,7 @@ impl Error {
             Self::ProjectionNotRebuildable { .. } => "GRAVEN_PROJECTION_NOT_REBUILDABLE",
             Self::InvalidStoredRow { .. } => "GRAVEN_INVALID_STORED_ROW",
             Self::ProjectionAggregateMismatch { .. } => "GRAVEN_PROJECTION_AGGREGATE_MISMATCH",
+            Self::ProjectionFailed { .. } => "GRAVEN_PROJECTION_FAILED",
         }
     }
 }
@@ -266,5 +274,19 @@ mod tests {
             e.to_string(),
             "projection is not rebuildable (no wipe): widgets"
         );
+    }
+
+    #[test]
+    fn projection_failed() {
+        let e = Error::ProjectionFailed {
+            projection: "widgets".into(),
+            source: "boom".into(),
+        };
+        assert_eq!(e.code(), "GRAVEN_PROJECTION_FAILED");
+        assert!(matches!(
+            &e,
+            Error::ProjectionFailed { projection, source } if projection == "widgets" && source.to_string() == "boom"
+        ));
+        assert_eq!(e.to_string(), "projection widgets failed");
     }
 }

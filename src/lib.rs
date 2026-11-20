@@ -1,11 +1,26 @@
+mod adapter;
 mod aggregate;
+mod decide;
 mod errors;
 mod events;
+mod memory;
+mod memory_tables;
+mod projection;
+mod store;
 mod types;
 
-pub use aggregate::Aggregate;
-pub use errors::{Error, EventFamilyDefect};
+pub use adapter::{assert_expected_version, build_stored_events, default_projection_error_handler};
+pub use aggregate::{Aggregate, AggregateId, StateWithEvents};
+pub use decide::{DecideOptions, DecideOutcome, MetadataOverrides, Proposal, decide};
+pub use errors::{BoxError, Error, EventFamilyDefect};
 pub use events::{EncodedEvent, Event, EventFamily, EventRegistry, EventRegistryBuilder};
+pub use memory::{InMemorySavepoint, InMemoryStore, InMemoryStoreBuilder, InMemoryTransaction};
+pub use memory_tables::{Table, Tables};
+pub use projection::{AggregateProjection, ProjectionContext, RebuildResult, rebuild};
+pub use store::{
+    BoxFuture, EventStore, EventStoreTransaction, GlobalReadOptions, ProjectInput, Projection,
+    ProjectionErrorContext, ProjectionErrorHandler, ReplayInput,
+};
 pub use types::{
     AppendRequest, AppendResult, BaseEvent, EventMetadata, EventToAppend, ExpectedVersion,
     StoredEvent, TimedEvent,
