@@ -1,13 +1,30 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use crate::events::EventRegistry;
 use crate::types::TimedEvent;
 
+static NEXT_AGGREGATE_ID: AtomicU64 = AtomicU64::new(0);
+
+/// Identity of one `Aggregate` value: two aggregates built from identical config differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AggregateId(u64);
+
+/// The state a decision left behind and the events it appended, as projections receive it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StateWithEvents<S, E> {
+    pub state: S,
+    pub appended: Vec<TimedEvent<E>>,
+}
+
 /// The evolve half of a decider: how one aggregate type's state follows from its events.
 pub struct Aggregate<S, E> {
+    id: AggregateId,
     type_name: &'static str,
     events: EventRegistry<E>,
     initial_state: S,
     // fn pointer: cannot capture, keeps evolve pure of outside state.
     evolve: fn(S, &TimedEvent<E>) -> S,
+    no_op: Option<fn(&S, &S) -> bool>,
 }
 
 impl<S, E> Aggregate<S, E> {
@@ -19,11 +36,33 @@ impl<S, E> Aggregate<S, E> {
         evolve: fn(S, &TimedEvent<E>) -> S,
     ) -> Self {
         Self {
+            id: AggregateId(NEXT_AGGREGATE_ID.fetch_add(1, Ordering::Relaxed)),
             type_name: aggregate_type,
             events,
             initial_state,
             evolve,
+            no_op: None,
         }
+    }
+
+    /// `decide` drops an emitted event whose evolve leaves the state equal to before it.
+    #[must_use]
+    pub fn elide_no_ops(mut self) -> Self
+    where
+        S: PartialEq,
+    {
+        self.no_op = Some(<S as PartialEq>::eq);
+        self
+    }
+
+    #[must_use]
+    pub fn elides_no_ops(&self) -> bool {
+        self.no_op.is_some()
+    }
+
+    #[must_use]
+    pub fn id(&self) -> AggregateId {
+        self.id
     }
 
     #[must_use]
@@ -56,6 +95,25 @@ impl<S, E> Aggregate<S, E> {
         events
             .into_iter()
             .fold(self.initial_state.clone(), self.evolve)
+    }
+
+    /// Evolves `state` by `event`; `false` when no-op elision is on and the state is unchanged,
+    /// in which case the state before the event is returned.
+    pub(crate) fn evolve_unless_no_op(&self, state: S, event: &TimedEvent<E>) -> (S, bool)
+    where
+        S: Clone,
+    {
+        match self.no_op {
+            None => ((self.evolve)(state, event), true),
+            Some(eq) => {
+                let next = (self.evolve)(state.clone(), event);
+                if eq(&state, &next) {
+                    (state, false)
+                } else {
+                    (next, true)
+                }
+            }
+        }
     }
 }
 
