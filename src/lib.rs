@@ -6,6 +6,7 @@ mod events;
 mod memory;
 mod memory_tables;
 mod projection;
+mod projector;
 mod store;
 mod types;
 
@@ -17,6 +18,11 @@ pub use events::{EncodedEvent, Event, EventFamily, EventRegistry, EventRegistryB
 pub use memory::{InMemorySavepoint, InMemoryStore, InMemoryStoreBuilder, InMemoryTransaction};
 pub use memory_tables::{Table, Tables};
 pub use projection::{AggregateProjection, ProjectionContext, RebuildResult, rebuild};
+pub use projector::{
+    CatchUpProjector, DEFAULT_BATCH_SIZE, Projector, ProjectorContext, ProjectorErrorHandler,
+    ProjectorOptions, ProjectorStatus, ProjectorsHandle, rebuild_projector, run_projector,
+    start_projectors,
+};
 pub use store::{
     BoxFuture, EventStore, EventStoreTransaction, GlobalReadOptions, ProjectInput, Projection,
     ProjectionErrorContext, ProjectionErrorHandler, ReplayInput,
