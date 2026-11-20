@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 /// A read-model table of the in-memory store: a marker type naming the table and fixing its row.
 pub trait Table: 'static {
+    /// One row; rows are keyed by `String` id.
     type Row: Clone + PartialEq + Send + Sync + 'static;
 }
 
@@ -22,6 +23,8 @@ impl Tables {
         &mut downcast_mut::<T>(erased.as_mut()).0
     }
 
+    /// The table's rows by key; `None` when the table was never accessed through
+    /// [`Tables::table`].
     #[must_use]
     pub fn get<T: Table>(&self) -> Option<&HashMap<String, T::Row>> {
         self.tables

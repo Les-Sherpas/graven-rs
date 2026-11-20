@@ -70,6 +70,7 @@ struct Shared {
     on_projection_error: ProjectionErrorHandler,
 }
 
+/// Configures a [`SqliteStore`]; see [`SqliteStore::builder`].
 pub struct SqliteStoreBuilder {
     path: PathBuf,
     tables: TableNames,
@@ -80,6 +81,8 @@ pub struct SqliteStoreBuilder {
 }
 
 impl SqliteStoreBuilder {
+    /// Renames graven's tables; default [`TableNames::default`]. Checked by
+    /// [`SqliteStoreBuilder::open`].
     #[must_use]
     pub fn tables(mut self, tables: TableNames) -> Self {
         self.tables = tables;
@@ -100,6 +103,8 @@ impl SqliteStoreBuilder {
         self
     }
 
+    /// Replaces the handler called when an inline projection fails; default logs at `error`
+    /// level.
     #[must_use]
     pub fn on_projection_error(
         mut self,
@@ -112,6 +117,8 @@ impl SqliteStoreBuilder {
         self
     }
 
+    /// Replaces the source of `recorded_at` and the `updated_at` columns; default
+    /// `jiff::Timestamp::now`.
     #[must_use]
     pub fn clock(mut self, clock: impl Fn() -> jiff::Timestamp + Send + Sync + 'static) -> Self {
         self.clock = Arc::new(clock);
@@ -159,6 +166,8 @@ impl SqliteStoreBuilder {
 }
 
 impl SqliteStore {
+    /// Starts a builder for the database file at `path`; nothing is opened until
+    /// [`SqliteStoreBuilder::open`].
     #[must_use]
     pub fn builder(path: impl Into<PathBuf>) -> SqliteStoreBuilder {
         SqliteStoreBuilder {
@@ -566,6 +575,8 @@ pub struct SqliteTransaction {
     open: bool,
 }
 
+/// A named SQL `SAVEPOINT` in a [`SqliteTransaction`]; rolling back to it discards the writes
+/// made since, through the writer included.
 #[must_use]
 pub struct SqliteSavepoint {
     name: String,

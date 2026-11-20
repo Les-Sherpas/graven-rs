@@ -8,6 +8,7 @@ use crate::types::{StoredEvent, TimedEvent};
 /// Implemented by an aggregate's event enum. Its `Serialize` must output the bare payload of the
 /// variant (`#[serde(untagged)]` on a newtype-variant enum), since `event_type` travels separately.
 pub trait Event: Serialize {
+    /// Type name stored with the event; must match the [`EventFamily`] registered for the variant.
     fn event_type(&self) -> &'static str;
 }
 
@@ -27,6 +28,8 @@ pub struct EventFamily<E, P> {
 }
 
 impl<E: 'static, P: DeserializeOwned + 'static> EventFamily<E, P> {
+    /// A family whose payloads are stored at `latest_revision` (from 1); `wrap` lifts the payload
+    /// into the event enum. Each older revision needs an [`EventFamily::upcaster`].
     #[must_use]
     pub fn new(event_type: &'static str, latest_revision: u32, wrap: fn(P) -> E) -> Self {
         Self {
@@ -60,11 +63,13 @@ struct ErasedFamily<E> {
     previous: Vec<Upcaster<E>>,
 }
 
+/// Collects event families; see [`EventRegistry::builder`].
 pub struct EventRegistryBuilder<E> {
     families: Vec<ErasedFamily<E>>,
 }
 
 impl<E: 'static> EventRegistryBuilder<E> {
+    /// Adds a family; [`EventRegistryBuilder::build`] checks it.
     #[must_use]
     pub fn family<P: DeserializeOwned + 'static>(mut self, family: EventFamily<E, P>) -> Self {
         let wrap = family.wrap;
@@ -121,18 +126,24 @@ impl<E: 'static> EventRegistryBuilder<E> {
     }
 }
 
+/// Encodes events to their latest revision and decodes stored ones, upcasting older revisions.
 pub struct EventRegistry<E> {
     by_type: HashMap<&'static str, ErasedFamily<E>>,
 }
 
+/// An event as [`EventRegistry::encode`] serializes it, ready to append.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EncodedEvent {
+    /// The event's [`Event::event_type`].
     pub event_type: &'static str,
+    /// The family's latest revision.
     pub event_revision: u32,
+    /// The variant's bare payload as JSON.
     pub payload: serde_json::Value,
 }
 
 impl<E> EventRegistry<E> {
+    /// Starts an empty registry builder.
     #[must_use]
     pub fn builder() -> EventRegistryBuilder<E> {
         EventRegistryBuilder {

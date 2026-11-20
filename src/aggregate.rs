@@ -12,7 +12,9 @@ pub struct AggregateId(u64);
 /// The state a decision left behind and the events it appended, as projections receive it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StateWithEvents<S, E> {
+    /// State after the appended events.
     pub state: S,
+    /// Events this decision appended, in stream order, elided no-ops excluded.
     pub appended: Vec<TimedEvent<E>>,
 }
 
@@ -28,6 +30,8 @@ pub struct Aggregate<S, E> {
 }
 
 impl<S, E> Aggregate<S, E> {
+    /// Each call gets a new [`AggregateId`]; `aggregate_type` is the type stored on each event
+    /// row and the key projections are matched on.
     #[must_use]
     pub fn new(
         aggregate_type: &'static str,
@@ -55,31 +59,37 @@ impl<S, E> Aggregate<S, E> {
         self
     }
 
+    /// Whether [`Aggregate::elide_no_ops`] was called.
     #[must_use]
     pub fn elides_no_ops(&self) -> bool {
         self.no_op.is_some()
     }
 
+    /// Unique to this value: inline projections must be built over this very object.
     #[must_use]
     pub fn id(&self) -> AggregateId {
         self.id
     }
 
+    /// The type name given to [`Aggregate::new`].
     #[must_use]
     pub fn aggregate_type(&self) -> &'static str {
         self.type_name
     }
 
+    /// Decodes and upcasts this aggregate's stored events.
     #[must_use]
     pub fn events(&self) -> &EventRegistry<E> {
         &self.events
     }
 
+    /// State of a stream with no events.
     #[must_use]
     pub fn initial_state(&self) -> &S {
         &self.initial_state
     }
 
+    /// Applies the `evolve` function given to [`Aggregate::new`].
     #[must_use]
     pub fn evolve(&self, state: S, event: &TimedEvent<E>) -> S {
         (self.evolve)(state, event)
