@@ -12,16 +12,24 @@ use crate::types::{
     AppendRequest, EventMetadata, EventToAppend, ExpectedVersion, StoredEvent, TimedEvent,
 };
 
+/// What a decision returns to append: events to emit and a value handed back to the caller.
 pub struct Proposal<E, R> {
+    /// Events to append, in order.
     pub emit: Vec<E>,
+    /// Returned in [`DecideOutcome::Appended`] once the transaction commits.
     pub result: R,
 }
 
+/// How a [`decide`] call ended without error.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DecideOutcome<R> {
+    /// Events were appended and the transaction committed.
     Appended {
+        /// The proposal's `result`.
         result: R,
+        /// The stream's version after the append.
         version: u64,
+        /// The appended rows as stored, in stream order.
         events: Vec<StoredEvent>,
     },
     /// The decision returned `None`.
@@ -30,23 +38,32 @@ pub enum DecideOutcome<R> {
     NoOp,
 }
 
+/// Metadata stamped on every event of one append; `None` fields fall back as documented.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MetadataOverrides {
+    /// `None`: a fresh id from `new_id`, shared by the append's events.
     pub correlation_id: Option<String>,
+    /// Id of the message or event that caused this one; `None` stored as is.
     pub causation_id: Option<String>,
+    /// Who triggered the decision; `None` stored as is.
     pub actor: Option<String>,
 }
 
+/// Knobs of one [`decide`] call; [`Default`] gives the values documented per field.
 pub struct DecideOptions {
+    /// Metadata of the appended events.
     pub metadata: MetadataOverrides,
+    /// `occurred_at` of every appended event; `None`: `clock` at decision time.
     pub occurred_at: Option<jiff::Timestamp>,
     /// `None`: UUID v4.
     pub new_id: Option<Arc<dyn Fn() -> String + Send + Sync>>,
     /// `None`: `jiff::Timestamp::now`.
     pub clock: Option<Arc<dyn Fn() -> jiff::Timestamp + Send + Sync>>,
+    /// Attempts before [`Error::ConcurrentModification`], counting the first. Default 3.
     pub max_attempts: u32,
-    /// Doubled per attempt.
+    /// Wait before the second attempt, doubled per attempt. Default 25 ms.
     pub initial_delay: Duration,
+    /// `false` skips the store's inline projections for this call. Default `true`.
     pub run_inline_projections: bool,
 }
 

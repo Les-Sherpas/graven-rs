@@ -8,6 +8,7 @@ Rust port of [graven](https://github.com/Les-Sherpas/graven) (`packages/graven/s
 | Format check | `cargo fmt --all --check` |
 | Lint (pedantic, from `Cargo.toml` `[lints]`) | `cargo clippy --all-targets --all-features -- -D warnings` |
 | Tests | `cargo nextest run --all-features` |
+| Docs (no warnings) | `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` |
 
 ## Rules
 - No `unsafe` (`forbid` in `Cargo.toml`); no `unwrap`/`expect` outside tests (`clippy.toml` allows them in tests only).

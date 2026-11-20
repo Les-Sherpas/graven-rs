@@ -12,21 +12,27 @@ use crate::events::Event;
 use crate::store::{BoxFuture, EventStore, EventStoreTransaction, GlobalReadOptions};
 use crate::types::{BaseEvent, StoredEvent};
 
+/// What a [`CatchUpProjector`]'s `apply` receives for one event.
 pub struct ProjectorContext<'a, E, W> {
+    /// The event's row as stored.
     pub stored: &'a StoredEvent,
     /// `stored`'s event; decoded into the latest shape for a projector bound to an aggregate.
     pub event: &'a E,
+    /// The store's writer, inside the transaction that advances the checkpoint.
     pub writer: &'a mut W,
 }
 
 /// A catch-up projector as the runners hold it: event type erased.
 pub trait Projector<W>: Send + Sync {
+    /// Checkpoint key; unique among the projectors started together.
     fn name(&self) -> &str;
     /// `None`: every aggregate type.
     fn aggregate_type(&self) -> Option<&str>;
+    /// Whether it has a wipe, so [`rebuild_projector`] accepts it.
     fn is_rebuildable(&self) -> bool;
     /// Only called when `is_rebuildable`.
     fn wipe<'a>(&'a self, writer: &'a mut W) -> BoxFuture<'a, Result<(), BoxError>>;
+    /// Applies one stored event through `writer`.
     fn apply<'a>(
         &'a self,
         stored: &'a StoredEvent,
@@ -171,6 +177,7 @@ where
     }
 }
 
+/// [`ProjectorOptions`]' default batch size: 100.
 pub const DEFAULT_BATCH_SIZE: NonZeroUsize = match NonZeroUsize::new(100) {
     Some(size) => size,
     None => unreachable!(),
@@ -287,11 +294,15 @@ pub async fn rebuild_projector<St: EventStore>(
     Ok(replayed)
 }
 
+/// Called with a failed pass's error and the projector's name.
 pub type ProjectorErrorHandler = Arc<dyn Fn(&Error, &str) + Send + Sync>;
 
+/// Scheduling of [`start_projectors`]; [`Default`]: 1 s interval, [`DEFAULT_BATCH_SIZE`], errors
+/// logged at `error` level.
 pub struct ProjectorOptions {
     /// Pause between passes when not woken.
     pub interval: Duration,
+    /// Events read per batch.
     pub batch_size: NonZeroUsize,
     /// Called with the error and the projector's name; the pass moves on to the next projector.
     pub on_error: ProjectorErrorHandler,
@@ -309,8 +320,10 @@ impl Default for ProjectorOptions {
     }
 }
 
+/// One projector's progress, from [`ProjectorsHandle::status`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectorStatus {
+    /// [`Projector::name`].
     pub name: String,
     /// The projector's checkpoint.
     pub position: u64,

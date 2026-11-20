@@ -4,10 +4,16 @@ use crate::errors::Error;
 /// plain identifier (`[A-Za-z_][A-Za-z0-9_]*`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableNames {
+    /// The event log. Default `graven_events`.
     pub events: String,
+    /// Each stream's current version. Default `graven_streams`.
     pub streams: String,
+    /// The single row holding the last global position handed out. Default `graven_positions`.
     pub positions: String,
+    /// Each catch-up projector's position. Default `graven_checkpoints`.
     pub checkpoints: String,
+    /// Lock keys; created for parity with the TS SQL store, never written here (`BEGIN
+    /// IMMEDIATE` already serialises transactions). Default `graven_locks`.
     pub locks: String,
 }
 

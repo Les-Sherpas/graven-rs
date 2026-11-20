@@ -8,12 +8,18 @@ use crate::store::{
 };
 use crate::types::TimedEvent;
 
+/// What an [`AggregateProjection`]'s `apply` receives, after a `decide` append or per stream on
+/// `rebuild`.
 pub struct ProjectionContext<'a, S, E, W> {
+    /// The stream the events belong to.
     pub stream_id: &'a str,
     /// The stream's version after the append.
     pub version: u64,
+    /// The stream's state after the events.
     pub state: &'a S,
+    /// Events just appended, no-ops elided; on `rebuild`, the whole stream.
     pub appended: &'a [TimedEvent<E>],
+    /// The store's writer; writes join the transaction that appended or rebuilds.
     pub writer: &'a mut W,
 }
 
@@ -34,6 +40,8 @@ pub struct AggregateProjection<S, E, W> {
 }
 
 impl<S, E, W> AggregateProjection<S, E, W> {
+    /// `apply` runs for every `decide` on `aggregate`'s type. Not rebuildable until
+    /// [`AggregateProjection::with_wipe`].
     pub fn new(
         name: impl Into<String>,
         aggregate: Arc<Aggregate<S, E>>,
@@ -133,9 +141,12 @@ where
     }
 }
 
+/// What [`rebuild`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RebuildResult {
+    /// Names of the projections wiped and replayed, in registration order.
     pub projections: Vec<String>,
+    /// Streams replayed, summed over projections.
     pub streams: usize,
 }
 

@@ -1,66 +1,139 @@
 use std::fmt;
 
+/// Type-erased error carried by [`Error::Store`], [`Error::InvalidStoredRow`] and
+/// [`Error::ProjectionFailed`], and returned by projection and projector callbacks.
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
+/// Every error graven returns; [`Error::code`] gives the TS library's code for each variant.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// An event's type has no registered [`EventFamily`](crate::EventFamily), on encode or decode.
     #[error("unknown event type: {event_type}")]
-    UnknownEventType { event_type: String },
+    UnknownEventType {
+        /// The unregistered type.
+        event_type: String,
+    },
+    /// A stored event's revision is neither its family's latest nor one of its upcasters'.
     #[error("unknown revision {event_revision} for event type: {event_type}")]
     UnknownEventRevision {
+        /// The stored event's type.
         event_type: String,
+        /// The revision no decoder handles.
         event_revision: u32,
     },
+    /// A payload fails to serialize, or a stored payload does not match its revision's shape.
     #[error("invalid payload for event type: {event_type} (revision {event_revision})")]
     InvalidEventPayload {
+        /// The event's type.
         event_type: String,
+        /// The revision the payload was (de)serialized as.
         event_revision: u32,
+        /// The serde error.
         source: serde_json::Error,
     },
+    /// [`EventRegistryBuilder::build`](crate::EventRegistryBuilder::build) found an invalid family;
+    /// `defect` names which rule it broke.
     #[error("invalid event family {event_type}: {defect} (revision {revision})")]
     InvalidEventFamily {
+        /// The offending family's type.
         event_type: String,
+        /// The revision at fault: the latest one for [`EventFamilyDefect::DuplicateType`], else
+        /// the duplicated, out-of-range or missing upcaster revision.
         revision: u32,
+        /// Which rule the family broke.
         defect: EventFamilyDefect,
     },
+    /// Two catch-up projectors passed to the same runner share a name.
     #[error("duplicate projector: {name}")]
-    DuplicateProjector { name: String },
+    DuplicateProjector {
+        /// The shared name.
+        name: String,
+    },
+    /// An append's expected version differs from the stream's current version: the stream moved
+    /// between the read and the append. `decide` retries on it.
     #[error("stale stream version for {stream_id}: expected {expected}, actual {actual}")]
     StaleStreamVersion {
+        /// The stream concerned.
         stream_id: String,
+        /// Version the append expected; `0` for
+        /// [`ExpectedVersion::NoStream`](crate::ExpectedVersion::NoStream).
         expected: u64,
+        /// Version the stream was actually at.
         actual: u64,
     },
+    /// The database's `(stream_id, stream_version)` unique constraint rejected an append: another
+    /// writer appended the same version first. `decide` retries on it.
     #[error("stream version conflict for {stream_id}: expected {expected}")]
-    StreamVersionConflict { stream_id: String, expected: u64 },
+    StreamVersionConflict {
+        /// The stream concerned.
+        stream_id: String,
+        /// Version the stream was at when the append checked it.
+        expected: u64,
+    },
+    /// An appended event's `event_id` is already in the log.
     #[error("duplicate event id for stream {stream_id}: {event_id}")]
-    DuplicateEventId { stream_id: String, event_id: String },
+    DuplicateEventId {
+        /// The stream the rejected event was appended to.
+        stream_id: String,
+        /// The id already present.
+        event_id: String,
+    },
+    /// `decide` hit a version conflict on each of its `max_attempts` attempts.
     #[error("concurrent modification of stream {stream_id} after {attempts} attempts")]
-    ConcurrentModification { stream_id: String, attempts: u32 },
+    ConcurrentModification {
+        /// The stream concerned.
+        stream_id: String,
+        /// Attempts made, equal to `max_attempts`.
+        attempts: u32,
+    },
+    /// A rebuild was asked for a projection or projector with no wipe; returned before anything
+    /// is wiped.
     #[error("projection is not rebuildable (no wipe): {projection}")]
-    ProjectionNotRebuildable { projection: String },
+    ProjectionNotRebuildable {
+        /// Name of the projection or projector.
+        projection: String,
+    },
+    /// A store read a row whose columns don't decode to a valid stored value.
     #[error("invalid row in {table}")]
     InvalidStoredRow {
+        /// Table the row came from.
         table: String,
+        /// Why it failed to decode.
         source: Box<dyn std::error::Error + Send + Sync>,
     },
+    /// A projection registered for this aggregate type was built over a different
+    /// [`Aggregate`](crate::Aggregate) object than the one `decide` or the projection was called
+    /// with; nothing is appended.
     #[error("projection {projection} is bound to another {aggregate_type} aggregate object")]
     ProjectionAggregateMismatch {
+        /// The projection's name.
         projection: String,
+        /// The aggregate type both objects share.
         aggregate_type: String,
     },
+    /// A wipe or apply failed during a rebuild or a catch-up projector run.
     #[error("projection {projection} failed")]
     ProjectionFailed {
+        /// Name of the projection or projector that failed.
         projection: String,
+        /// The error its wipe or apply returned.
         source: BoxError,
     },
     /// No TS equivalent: there the driver's own error propagates.
     #[error("store failure")]
-    Store { source: BoxError },
+    Store {
+        /// The underlying driver or I/O error.
+        source: BoxError,
+    },
     /// No TS equivalent: there `resolveTableNames` throws a plain `RangeError`.
     #[error("invalid table name for {table}: {name}")]
-    InvalidTableName { table: String, name: String },
+    InvalidTableName {
+        /// Which `TableNames` field was rejected.
+        table: String,
+        /// The rejected name.
+        name: String,
+    },
 }
 
 impl Error {
@@ -87,11 +160,16 @@ impl Error {
     }
 }
 
+/// The rule an [`EventFamily`](crate::EventFamily) broke, carried by [`Error::InvalidEventFamily`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventFamilyDefect {
+    /// Two families share an event type.
     DuplicateType,
+    /// Two upcasters of one family share a revision.
     DuplicateRevision,
+    /// An upcaster's revision is below 1 or not below the family's latest revision.
     RevisionOutOfRange,
+    /// A revision between 1 and the latest has no upcaster.
     MissingUpcaster,
 }
 

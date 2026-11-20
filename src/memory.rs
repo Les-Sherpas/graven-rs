@@ -52,6 +52,7 @@ impl Shared {
     }
 }
 
+/// Configures an [`InMemoryStore`]; see [`InMemoryStore::builder`].
 pub struct InMemoryStoreBuilder {
     pub(crate) projections: Vec<Arc<dyn Projection<Tables>>>,
     on_projection_error: ProjectionErrorHandler,
@@ -66,6 +67,8 @@ impl InMemoryStoreBuilder {
         self
     }
 
+    /// Replaces the handler called when an inline projection fails; default logs at `error`
+    /// level.
     #[must_use]
     pub fn on_projection_error(
         mut self,
@@ -78,12 +81,14 @@ impl InMemoryStoreBuilder {
         self
     }
 
+    /// Replaces the source of `recorded_at`; default `jiff::Timestamp::now`.
     #[must_use]
     pub fn clock(mut self, clock: impl Fn() -> jiff::Timestamp + Send + Sync + 'static) -> Self {
         self.clock = Arc::new(clock);
         self
     }
 
+    /// Builds an empty store.
     #[must_use]
     pub fn build(self) -> InMemoryStore {
         InMemoryStore {
@@ -105,11 +110,13 @@ impl Default for InMemoryStore {
 }
 
 impl InMemoryStore {
+    /// An empty store with no projections, the default handler and clock.
     #[must_use]
     pub fn new() -> Self {
         Self::builder().build()
     }
 
+    /// Starts a builder for projections, error handler and clock.
     #[must_use]
     pub fn builder() -> InMemoryStoreBuilder {
         InMemoryStoreBuilder {
@@ -262,6 +269,8 @@ pub struct InMemoryTransaction {
     staged: Option<Staged>,
 }
 
+/// A mark in an [`InMemoryTransaction`]; rolling back to it discards the events, checkpoints and
+/// table writes made since.
 #[must_use]
 pub struct InMemorySavepoint {
     tables: Option<Tables>,

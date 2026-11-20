@@ -2,6 +2,9 @@ use crate::errors::Error;
 use crate::store::ProjectionErrorContext;
 use crate::types::{AppendRequest, BaseEvent, ExpectedVersion, StoredEvent, TimedEvent};
 
+/// Store-side check of an append's [`ExpectedVersion`] against the stream's current version (0:
+/// no stream).
+///
 /// # Errors
 ///
 /// [`Error::StaleStreamVersion`] when `current_version` differs from the request's expectation.
@@ -21,6 +24,9 @@ pub fn assert_expected_version(request: &AppendRequest, current_version: u64) ->
     }
 }
 
+/// Turns an append request into stored rows: the k-th event (from 1) gets global position
+/// `base_position + k` and stream version `current_version + k`; all share the request's metadata
+/// and `recorded_at`.
 #[must_use]
 pub fn build_stored_events(
     request: AppendRequest,
@@ -52,6 +58,8 @@ pub fn build_stored_events(
         .collect()
 }
 
+/// The stores' default projection error handler: logs the projection, stream and error at `error`
+/// level through `log`.
 pub fn default_projection_error_handler(
     error: &(dyn std::error::Error + Send + Sync + 'static),
     context: ProjectionErrorContext<'_>,
