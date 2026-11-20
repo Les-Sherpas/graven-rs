@@ -1,5 +1,7 @@
 mod adapter;
 mod aggregate;
+#[cfg(test)]
+mod conformance;
 mod decide;
 mod errors;
 mod events;
