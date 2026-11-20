@@ -28,3 +28,7 @@ tokio = { version = "1.54.1", features = ["macros", "rt", "test-util", "time"] }
 
 [features]
 sqlite = ["dep:rusqlite"]
+
+[[example]]
+name = "bank"
+required-features = ["sqlite"]
