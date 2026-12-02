@@ -1,6 +1,6 @@
 # graven-rs
 
-Event sourcing for Rust, ported from [graven](https://github.com/Les-Sherpas/graven). A stream's history is an append-only log of events, and its current state is refolded from that log on every decision. Every append goes through `decide`: it locks the stream, folds its history, calls your decision, appends the new events and runs the inline projections, all in one transaction.
+Event sourcing for Rust, ported from [graven](https://github.com/spare-cycles/graven). A stream's history is an append-only log of events, and its current state is refolded from that log on every decision. Every append goes through `decide`: it locks the stream, folds its history, calls your decision, appends the new events and runs the inline projections, all in one transaction.
 
 | Piece | API |
 |---|---|
@@ -13,11 +13,11 @@ Event sourcing for Rust, ported from [graven](https://github.com/Les-Sherpas/gra
 
 ## Install
 
-The repository is private, so cargo needs your git credentials: set `net.git-fetch-with-cli = true` (in `~/.cargo/config.toml` or the project's `.cargo/config.toml`) and cargo fetches with the system `git`, its credential helper and your SSH agent.
+The crate is published on crates.io as `graven-rs`; its library is named `graven`, so code imports `graven::…`.
 
 ```toml
 [dependencies]
-graven = { git = "https://github.com/Les-Sherpas/graven-rs", tag = "v0.1.0", features = ["sqlite"] }
+graven-rs = { version = "0.1", features = ["sqlite"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt"] }
 ```

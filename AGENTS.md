@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Rust port of [graven](https://github.com/Les-Sherpas/graven) (`packages/graven/src`); its TS tests are the spec for each ported module.
+Rust port of [graven](https://github.com/spare-cycles/graven) (`packages/graven/src`); its TS tests are the spec for each ported module.
 
 ## Commands
 | Task | Command |
@@ -13,3 +13,4 @@ Rust port of [graven](https://github.com/Les-Sherpas/graven) (`packages/graven/s
 ## Rules
 - No `unsafe` (`forbid` in `Cargo.toml`); no `unwrap`/`expect` outside tests (`clippy.toml` allows them in tests only).
 - Event enums: `#[serde(untagged)]` newtype variants, one per family, implementing `Event`.
+- Releases: bump `version` in `Cargo.toml` and add its `CHANGELOG.md` section in the same PR. On `main`, CI publishes `graven-rs` to crates.io when that version is not there yet, then tags `v<version>` with a GitHub release.

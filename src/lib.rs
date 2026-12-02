@@ -1,7 +1,7 @@
 //! Event sourcing: typed events, pure decisions, transactional inline projections, catch-up
 //! projectors, an in-memory store and, behind the `sqlite` feature, a SQLite store.
 //!
-//! Rust port of [graven](https://github.com/Les-Sherpas/graven). The README holds a complete
+//! Rust port of [graven](https://github.com/spare-cycles/graven). The README holds a complete
 //! example, the guarantees and the SQL schema.
 
 mod adapter;
